@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Admin — VELORA TIME</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./assets/css/admin.css" />
+</head>
+<body>
+  <div id="root">
+    <main class="admin-shell">
+      <aside class="admin-sidebar"><a class="brand" href="./index.html"><span class="mark">VL</span><span>VELORA TIME</span></a><nav><button data-admin-tab="dashboard" class="active">Dashboard</button><button data-admin-tab="products">Products</button><button data-admin-tab="orders">Orders</button><button data-admin-tab="settings">Settings</button></nav><button class="button secondary" data-logout>Log out</button></aside>
+      <section class="admin-content"><header class="admin-top"><div><p class="eyebrow">Local SaaS panel</p><h1 data-admin-title>Dashboard</h1></div><div class="admin-actions"><a class="button secondary" href="./index.html">View store</a><button class="button primary" data-save-products>Save Changes</button></div></header><p class="form-status" data-admin-status role="status" aria-live="polite"></p><div data-admin-panel></div></section>
+    </main>
+  </div>
+  <script type="module" src="./assets/js/admin.js"></script>
+</body>
+</html>

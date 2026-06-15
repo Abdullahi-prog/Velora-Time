@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>VELORA TIME — Luxury Watch Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./assets/css/index.css" />
+
+    <!-- GenMB Capabilities START -->
+    <script>
+// GenMB products SDK (Capability)
+(function() {
+/**
+ * GenMB Products SDK - window.genmb.products
+ *
+ * Catalog CRUD over per-app PostgreSQL with stock tracking, low-stock alerts,
+ * and (Phase 2) AI-generated product photos via Vertex AI Imagen.
+ */
+class GenMBProducts {
+  constructor({ appId, baseUrl } = {}) {
+    if (!appId) throw new Error('GenMBProducts: appId is required')
+    this.appId = appId
+    this.baseUrl = ((baseUrl || '/api/products').replace(/\/$/, '')) + '/' + appId
+    this._lowStockListeners = []
+    this._lowStockPoll = null
+  }
+
+  async ready() { return this }
+
+  async list(params = {}) {
+    const qs = new URLSearchParams()
+    for (const [k, v] of Object.entries(params)) {
+      if (v != null) qs.set(k, String(v))
+    }
+    const url = this.baseUrl + (qs.toString() ? `?${qs}` : '')
+    return this._json(url, { method: 'GET' })
+  }
+
+  async getById(id) {
+    return this._json(`${this.baseUrl}/${encodeURIComponent(id)}`, { method: 'GET' })
+  }
+
+  async create(fields) {
+    return this._json(this.baseUrl, { method: 'POST', body: JSON.stringify(fields) })
+  }
+
+  async update(id, fields) {
+    return this._json(`${this.baseUrl}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(fields) })
+  }
+
+  async delete(id) {
+    return this._json(`${this.baseUrl}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  }
+
+  async decrementStock(id, qty) {
+    return this._json(`${this.baseUrl}/${encodeURIComponent(id)}/decrement-stock`, {
+      method: 'POST',
+      body: JSON.stringify({ qty }),
+    })
+  }
+
+  async search(query) {
+    return this._json(`${this.baseUrl}/search?q=${encodeURIComponent(query)}`, { method: 'GET' })
+  }
+
+  async generateImage(productId, prompt) {
+    return this._json(`${this.baseUrl}/${encodeURIComponent(productId)}/generate-image`, {
+      method: 'POST',
+      body: JSON.stringify({ prompt }),
+    })
+  }
+
+  onLowStock(callback, threshold = 5) {
+    if (typeof callback !== 'function') return () => {}
+    this._lowStockListeners.push({ callback, threshold })
+    if (!this._lowStockPoll) {
+      this._lowStockPoll = setInterval(() => this._pollLowStock(), 60_000)
+      this._pollLowStock()
+    }
+    return () => {
+      this._lowStockListeners = this._lowStockListeners.filter(l => l.callback !== callback)
+      if (!this._lowStockListeners.length && this._lowStockPoll) {
+        clearInterval(this._lowStockPoll)
+        this._lowStockPoll = null
+      }
+    }
+  }
+
+  async _pollLowStock() {
+    const maxThreshold = Math.max(...this._lowStockListeners.map(l => l.threshold), 0)
+    if (!maxThreshold) return
+    try {
+      const { data } = await this.list({ 'filter[stock]': `lte:${maxThreshold}`, limit: 50 })
+      for (const product of data || []) {
+        for (const { callback, threshold } of this._lowStockListeners) {
+          if (product.stock <= threshold) {
+            try { callback(product) } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  async _json(url, opts = {}) {
+    const res = await fetch(url, {
+      ...opts,
+      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+      credentials: 'include',
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      const e = new Error(err.error || `products ${opts.method || 'GET'} failed (${res.status})`)
+      e.code = err.code || `HTTP_${res.status}`
+      e.status = res.status
+      throw e
+    }
+    const json = await res.json()
+    return json.data !== undefined ? json.data : json
+  }
+}
+
+window.GenMBProducts = GenMBProducts
+
+
+// Auto-initialize
+window.genmb = window.genmb || {};
+const config = {
+  "appId": "pIVsgjzJsOB3",
+  "baseUrl": "/api/products"
+};
+window.genmb.products = new GenMBProducts(config);
+window.genmb.products.ready();
+})();
+</script>
+    <script>
+// GenMB relational-db SDK (Capability)
+(function() {
+/**
+ * GenMB Data Client SDK
+ * Relational database CRUD client for generated apps.
+ * Auto-injected at window.genmb.db.
+ *
+ * Usage: window.genmb.db.tableName.method()
+ *   .list(params?)      — List records (filtering, sorting, pagination)
+ *   .getById(id)        — Get single record
+ *   .create(fields)     — Insert new record
+ *   .update(id, fields) — Update record
+ *   .delete(id)         — Remove record
+ *   .count(params?)     — Count records (no data fetched)
+ *   .createMany(records) — Bulk insert (max 100)
+ *   .deleteMany(ids)    — Bulk delete (max 100)
+ *   .subscribe(cb)      — Live changes: cb({type,table,id,record}) on each
+ *                         create/update/delete. Returns an unsubscribe fn.
+ *                         Delivered across server instances, but at-most-once
+ *                         (no replay): refetch on reconnect for guaranteed state.
+ */
+
+// Map any error string (raw or backend-friendly) to ONE plain sentence safe to
+// show a non-technical end user. The backend already returns friendly text, but
+// this is the last-mile guard for older deployments / unmapped cases so raw
+// Postgres grammar never reaches the UI.
+function _friendlyMsg(s) {
+  if (!s) return 'Something went wrong. Please try again.'
+  var t = String(s)
+  if (/not-null|null value in column|required field was missing/i.test(t)) return 'Please fill in all required fields.'
+  if (/does not exist|undefined column|unknown field|doesn't exist yet/i.test(t)) return 'Something needs updating in this app. Please try again later.'
+  if (/being set up|setting up/i.test(t)) return 'Setting things up. Please try again in a moment.'
+  if (/not found in schema|no schema found|not provisioned/i.test(t)) return "This part of the app isn't ready yet. Please try again shortly."
+  if (/duplicate key|already exists|unique/i.test(t)) return 'That item already exists.'
+  if (/foreign key|linked record is missing/i.test(t)) return 'A linked item is missing.'
+  return t
+}
+
+class GenMBDataClient {
+  constructor(config) {
+    if (!config.appId) {
+      throw new Error('GenMBDataClient: appId is required')
+    }
+    this._base = '/api/data/' + config.appId
+    this._realtimeBase = '/api/realtime/' + config.appId
+
+    // Return a Proxy so property access creates table helpers dynamically
+    return new Proxy(this, {
+      get: function (target, prop) {
+        // Internal properties and methods pass through
+        if (prop in target || typeof prop === 'symbol' || prop === 'then') {
+          return target[prop]
+        }
+        return target._table(prop)
+      }
+    })
+  }
+
+  _table(name) {
+    var base = this._base
+    var request = this._request
+    var realtimeBase = this._realtimeBase
+
+    return {
+      list: function (params) {
+        var qs = ''
+        if (params) {
+          var parts = []
+          Object.keys(params).forEach(function (key) {
+            parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]))
+          })
+          if (parts.length) qs = '?' + parts.join('&')
+        }
+        return request('GET', base + '/' + name + qs)
+      },
+      getById: function (id) {
+        return request('GET', base + '/' + name + '/' + id)
+      },
+      create: function (fields) {
+        return request('POST', base + '/' + name, { fields: fields })
+      },
+      update: function (id, fields) {
+        return request('PUT', base + '/' + name + '/' + id, { fields: fields })
+      },
+      delete: function (id) {
+        return request('DELETE', base + '/' + name + '/' + id)
+      },
+      count: function (params) {
+        var qs = ''
+        if (params) {
+          var parts = []
+          Object.keys(params).forEach(function (key) {
+            parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]))
+          })
+          if (parts.length) qs = '?' + parts.join('&')
+        }
+        return request('GET', base + '/' + name + '/count' + qs)
+      },
+      createMany: function (records) {
+        return request('POST', base + '/' + name + '/bulk', { records: records })
+      },
+      deleteMany: function (ids) {
+        return request('POST', base + '/' + name + '/bulk-delete', { ids: ids })
+      },
+      // Subscribe to live create/update/delete events for this table. Prefers
+      // the shared realtime SDK (window.genmb.realtime) when present so reconnect
+      // + heartbeat are handled there; otherwise opens its own SSE stream to the
+      // same backend channel. Returns an unsubscribe function.
+      subscribe: function (callback) {
+        var channel = 'db:' + name
+        if (window.genmb && window.genmb.realtime &&
+            typeof window.genmb.realtime.subscribe === 'function') {
+          return window.genmb.realtime.subscribe(channel, callback)
+        }
+        var url = realtimeBase + '/subscribe?channel=' + encodeURIComponent(channel)
+        var source = new EventSource(url, { withCredentials: true })
+        source.onmessage = function (e) {
+          try { callback(JSON.parse(e.data)) } catch (_) { callback(e.data) }
+        }
+        return function () { source.close() }
+      }
+    }
+  }
+
+  // NOTE: callers invoke this UNBOUND (var request = this._request), so it must
+  // not reference `this`. Retry is a loop, not recursion, for the same reason.
+  async _request(method, url, body) {
+    var attempt = 0
+    var provisionAttempt = 0
+    while (true) {
+      var controller = new AbortController()
+      var timer = setTimeout(function () { controller.abort() }, 30000)
+      try {
+        var options = {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal
+        }
+        if (body) {
+          options.body = JSON.stringify(body)
+        }
+        var res = await fetch(url, options)
+        clearTimeout(timer)
+        if (!res.ok) {
+          // Retry transient server failures (5xx) with backoff. NEVER retry
+          // 4xx - a validation/constraint error never succeeds on replay.
+          if (res.status >= 500 && attempt < 2) {
+            attempt++
+            await new Promise(function (r) { setTimeout(r, 300 * attempt) })
+            continue
+          }
+          var errBody = null
+          try { errBody = await res.json() } catch (_) {}
+          // Deployed apps proxy raised backend exceptions through verbatim, so
+          // the message lands in `detail` (FastAPI default), not `error` (only
+          // the preview proxy maps detail->error). Read both or the provisioning
+          // retry + friendly messages below never see the real text in prod.
+          var raw = (errBody && (errBody.error || errBody.detail)) || ('Request failed (HTTP ' + res.status + ')')
+          // Right after an app is generated the DB may still be provisioning.
+          // The backend auto-re-triggers it and returns "Database is being set
+          // up" (api/routers/dataconnect.py _get_app_schema). Wait and retry
+          // transparently so a non-technical user's first calls just work
+          // instead of surfacing a scary error. Keyed on the message text - keep
+          // in sync with that string.
+          if (/being set up|setting up/i.test(raw) && provisionAttempt < 6) {
+            provisionAttempt++
+            await new Promise(function (r) { setTimeout(r, Math.min(3000, 800 * provisionAttempt)) })
+            continue
+          }
+          throw new Error(_friendlyMsg(raw))
+        }
+        var result = await res.json()
+        if (!result.success) {
+          throw new Error(_friendlyMsg(result.error))
+        }
+        return result.data
+      } catch (err) {
+        clearTimeout(timer)
+        if (err.name === 'AbortError') {
+          // Timeout - likely a cold connection. Retry with backoff.
+          if (attempt < 2) {
+            attempt++
+            await new Promise(function (r) { setTimeout(r, 300 * attempt) })
+            continue
+          }
+          throw new Error('The database took too long to respond. Please try again.')
+        }
+        throw err
+      }
+    }
+  }
+}
+
+
+// Auto-initialize
+window.genmb = window.genmb || {};
+const config = {
+  "appId": "pIVsgjzJsOB3"
+};
+window.genmb.db = new GenMBDataClient(config);
+})();
+</script>
+    <!-- GenMB Capabilities END -->
+  </head>
+<body>
+  <div id="root">
+    <header class="site-header">
+      <a class="brand" href="./index.html" aria-label="VELORA TIME home"><span class="mark">VL</span><span>VELORA TIME</span></a>
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="./index.html">Home</a><a href="#shop">Shop</a><a href="#categories">Categories</a><a href="./cart.html">Cart <span data-cart-count>0</span></a><a href="./checkout.html">Checkout</a><a href="./admin-login.html">Admin</a><a href="#contact">Contact</a>
+      </nav>
+      <div class="header-actions"><button class="icon-button" data-theme-toggle aria-label="Toggle dark mode">◐</button><button class="icon-button menu-button" data-menu-open aria-label="Open menu">☰</button></div>
+    </header>
+    <aside class="mobile-drawer" data-drawer aria-hidden="true">
+      <div class="drawer-panel">
+        <div class="drawer-head"><span class="brand"><span class="mark">VL</span><span>VELORA TIME</span></span><button class="icon-button" data-menu-close aria-label="Close menu">×</button></div>
+        <nav class="drawer-nav" aria-label="Mobile navigation"><a href="./index.html">Home</a><a href="#shop">Shop</a><a href="#categories">Categories</a><a href="./cart.html">Cart</a><a href="./checkout.html">Checkout</a><a href="./admin-login.html">Admin</a><a href="#contact">Contact</a></nav>
+      </div>
+    </aside>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Soft luxury, measured precisely</p>
+          <h1>Timepieces with quiet presence.</h1>
+          <p>VELORA TIME curates polished everyday watches and premium statement pieces for collectors who prefer restraint over noise.</p>
+          <div class="hero-actions"><a class="button primary" href="#shop">Explore watches</a><a class="button secondary" href="./cart.html">View cart</a></div>
+        </div>
+        <article class="featured-card" data-featured-card aria-live="polite"></article>
+      </section>
+      <section id="categories" class="section">
+        <div class="section-head"><p class="eyebrow">Curated categories</p><h2>Choose your pace</h2><p>Browse the full catalogue or filter by budget-friendly daily wear and premium collector pieces.</p></div>
+        <div class="category-row"><button class="chip active" data-filter="all">All watches</button><button class="chip" data-filter="budget">Budget collection</button><button class="chip" data-filter="premium">Premium collection</button></div>
+      </section>
+      <section id="shop" class="section shop-section">
+        <div class="section-head"><p class="eyebrow">Demo data · local catalogue</p><h2>All VELORA watches</h2><p>Twenty-five sample watches are stored in your browser. Admin edits persist locally on this device.</p></div>
+        <div class="product-grid" data-products></div>
+        <div class="empty-state" data-empty hidden>No watches match this category.</div>
+      </section>
+    </main>
+    <a class="whatsapp-float" href="https://wa.me/2348105860334?text=Hello%20I%20want%20to%20order%20watches" target="_blank" rel="noreferrer" aria-label="Order through WhatsApp">WhatsApp</a>
+    <footer id="contact" class="footer">
+      <div><h3>About</h3><p>VELORA TIME is a soft-luxury demo watch store built for elegant browsing, local cart flow, and simple catalogue control.</p></div>
+      <div><h3>Quick links</h3><a href="#shop">Shop</a><a href="./cart.html">Cart</a><a href="./checkout.html">Checkout</a><a href="./admin-login.html">Admin</a></div>
+      <div><h3>Contact</h3><p>WhatsApp: +234 810 586 0334</p><p>Lagos, Nigeria</p></div>
+      <div><h3>Social</h3><a href="https://www.tiktok.com/@oyetayoabdullahi123" target="_blank" rel="noreferrer">TikTok</a><a class="signature" href="https://www.tiktok.com/@oyetayoabdullahi123" target="_blank" rel="noreferrer">Built by ABDULLAHI</a></div>
+    </footer>
+  </div>
+  <script type="module" src="./assets/js/index.js"></script>
+</body>
+</html>

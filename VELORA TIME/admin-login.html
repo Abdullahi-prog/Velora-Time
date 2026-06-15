@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Admin Login — VELORA TIME</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./assets/css/admin-login.css" />
+</head>
+<body>
+  <div id="root">
+    <main class="login-shell">
+      <a class="brand login-brand" href="./index.html"><span class="mark">VL</span><span>VELORA TIME</span></a>
+      <section class="login-card">
+        <p class="eyebrow">Admin access</p><h1>Catalogue control room</h1><p class="muted">Use username <strong>velora</strong> and password <strong>bronze2026</strong> for this local demo.</p>
+        <form data-login-form><label>Username<input name="username" type="text" autocomplete="username" enterkeyhint="next" required /></label><label>Password<input name="password" type="password" autocomplete="current-password" enterkeyhint="done" required /></label><button class="button primary" type="submit">Enter admin</button><a class="button secondary" href="./index.html">Return to store</a><p data-login-status class="form-status" role="alert"></p></form>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="./assets/js/admin-login.js"></script>
+</body>
+</html>

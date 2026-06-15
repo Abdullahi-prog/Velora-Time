@@ -1,0 +1,61 @@
+@import url("./index.css");
+
+.product-main {
+  min-height: 60vh;
+}
+
+.product-detail {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  display: grid;
+  gap: 32px;
+}
+
+.detail-copy {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.detail-copy h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 40px;
+  letter-spacing: -.05em;
+  font-weight: 600;
+}
+
+.detail-copy p {
+  color: hsl(var(--muted-foreground));
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.stock-line {
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+}
+
+.not-found {
+  max-width: 640px;
+  margin: 64px auto;
+  padding: 24px;
+  background: hsl(var(--card));
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .product-detail {
+    grid-template-columns: 1fr 1fr;
+    padding: 80px 24px;
+  }
+}
